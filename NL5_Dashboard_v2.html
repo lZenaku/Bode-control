@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bode Lab 05 — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0f17;
+            --surface: #13161f;
+            --surface2: #1a1e2b;
+            --surface3: #222636;
+            --border: #2a2f42;
+            --accent: #5b8af5;
+            --accent2: #a78bfa;
+            --accent3: #34d399;
+            --warn: #f59e0b;
+            --danger: #f87171;
+            --text: #e2e8f0;
+            --text-muted: #64748b;
+            --text-dim: #94a3b8;
+            --mono: 'Space Mono', monospace;
+            --sans: 'DM Sans', sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── GRID BACKGROUND ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(91,138,245,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(91,138,245,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-left { display: flex; flex-direction: column; gap: 6px; }
+
+        .lab-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(91,138,245,0.12);
+            border: 1px solid rgba(91,138,245,0.3);
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--accent);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            width: fit-content;
+        }
+
+        .lab-badge::before {
+            content: '';
+            width: 6px; height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-family: var(--mono);
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--text) 40%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* ── FORMULA CARDS ── */
+        .formula-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .formula-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .formula-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .formula-card:nth-child(2)::before { background: var(--accent2); }
+        .formula-card:nth-child(3)::before { background: var(--accent3); }
+        .formula-card:nth-child(4)::before { background: var(--warn); }
+
+        .formula-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .formula-expr {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        /* ── TABS ── */
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 4px;
+            width: fit-content;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 9px 22px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover { color: var(--text); background: var(--surface3); transform: none; box-shadow: none; }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 2px 12px rgba(91,138,245,0.4);
+        }
+
+        .tab-btn.active:hover { transform: none; }
+
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        /* ── GUIDE BOX ── */
+        .guide-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .guide-icon {
+            font-size: 28px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .guide-content h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .guide-steps { display: flex; flex-direction: column; gap: 6px; }
+
+        .guide-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .step-num {
+            background: rgba(91,138,245,0.15);
+            color: var(--accent);
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 10px;
+            padding: 2px 6px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ── CUSTOM INPUTS (Tab 2) ── */
+        .custom-config {
+            background: var(--surface);
+            border: 1px solid rgba(167,139,250,0.3);
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .custom-config h3 {
+            width: 100%;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent2);
+            margin-bottom: -8px;
+        }
+
+        .config-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+
+        .config-field label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .config-field input {
+            background: var(--surface3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 14px;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        .config-field input:focus {
+            outline: none;
+            border-color: var(--accent2);
+            box-shadow: 0 0 0 3px rgba(167,139,250,0.12);
+        }
+
+        /* custom freq inputs */
+        .freq-inputs-section {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+        }
+
+        .freq-inputs-section h4 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .freq-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 8px;
+        }
+
+        .freq-item { display: flex; flex-direction: column; gap: 4px; }
+
+        .freq-item label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .freq-item input {
+            background: var(--surface3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 10px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            text-align: center;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        .freq-item input:focus {
+            outline: none;
+            border-color: var(--accent2);
+        }
+
+        /* ── TABLE ── */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        thead tr {
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            padding: 13px 12px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--text-muted);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        th.col-accent  { color: var(--accent); }
+        th.col-accent2 { color: var(--accent2); }
+        th.col-accent3 { color: var(--accent3); }
+        th.col-warn    { color: var(--warn); }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(42,47,66,0.7);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: var(--surface2); }
+        tbody tr:last-child { border-bottom: none; }
+
+        td {
+            padding: 11px 10px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .cell-fixed {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .cell-omega {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .cell-result {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent3);
+            font-weight: 600;
+        }
+
+        .cell-delta {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--warn);
+            font-weight: 600;
+        }
+
+        .cell-phase {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent2);
+            font-weight: 600;
+        }
+
+        .cell-empty {
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        /* Table inputs */
+        td input[type="number"] {
+            background: var(--surface3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 8px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            text-align: center;
+            width: 88px;
+            transition: all 0.2s;
+        }
+
+        td input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(91,138,245,0.15);
+            background: var(--surface2);
+        }
+
+        td input[type="number"]::placeholder { color: var(--text-muted); font-size: 10px; }
+
+        /* ── BUTTONS ── */
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+            letter-spacing: 0.02em;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 2px 12px rgba(91,138,245,0.35);
+        }
+        .btn-primary:hover { box-shadow: 0 4px 18px rgba(91,138,245,0.5); }
+
+        .btn-success {
+            background: var(--accent3);
+            color: #0d1117;
+            box-shadow: 0 2px 12px rgba(52,211,153,0.3);
+        }
+        .btn-success:hover { box-shadow: 0 4px 18px rgba(52,211,153,0.45); }
+
+        .btn-danger {
+            background: rgba(248,113,113,0.12);
+            color: var(--danger);
+            border: 1px solid rgba(248,113,113,0.25);
+        }
+        .btn-danger:hover {
+            background: rgba(248,113,113,0.2);
+            box-shadow: 0 2px 12px rgba(248,113,113,0.2);
+        }
+
+        .btn-purple {
+            background: var(--accent2);
+            color: white;
+            box-shadow: 0 2px 12px rgba(167,139,250,0.35);
+        }
+        .btn-purple:hover { box-shadow: 0 4px 18px rgba(167,139,250,0.5); }
+
+        /* ── STATUS BAR ── */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .status-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent3);
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 640px) {
+            .wrapper { padding: 16px 12px; }
+            h1 { font-size: 20px; }
+            .formula-strip { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- HEADER -->
+    <header>
+        <div class="header-left">
+            <span class="lab-badge">AA 5030 · Lab N° 05</span>
+            <h1>Diagrama de Bode</h1>
+            <p class="subtitle">Estrategias de Control Automático · Tecsup</p>
+        </div>
+    </header>
+
+    <!-- FORMULA STRIP -->
+    <div class="formula-strip">
+        <div class="formula-card">
+            <div class="formula-label">Ganancia</div>
+            <div class="formula-expr">G = A_out / A_in</div>
+        </div>
+        <div class="formula-card">
+            <div class="formula-label">Ganancia dB</div>
+            <div class="formula-expr">G_dB = 20·log₁₀(G)</div>
+        </div>
+        <div class="formula-card">
+            <div class="formula-label">Delta T</div>
+            <div class="formula-expr">Δt = t₂ − t₁</div>
+        </div>
+        <div class="formula-card">
+            <div class="formula-label">Desfase</div>
+            <div class="formula-expr">φ = −Δt · ω · 180/π</div>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('tab1', this)">
+            📋 Tabla Fija (Lab)
+        </button>
+        <button class="tab-btn" onclick="switchTab('tab2', this)">
+            ⚙️ Tabla Personalizable
+        </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  TAB 1 — Original con amp=10 fija          -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div id="tab1" class="tab-pane active">
+
+        <div class="guide-box">
+            <div class="guide-icon">🎯</div>
+            <div class="guide-content">
+                <h3>Cómo medir con cursores en Simulink</h3>
+                <div class="guide-steps">
+                    <div class="guide-step">
+                        <span class="step-num">01</span>
+                        <span>Coloca <strong>Cursor 1</strong> en el pico ascendente de la señal de <strong>entrada</strong> → anota t₁</span>
+                    </div>
+                    <div class="guide-step">
+                        <span class="step-num">02</span>
+                        <span>Coloca <strong>Cursor 2</strong> en el pico ascendente correspondiente de la <strong>salida</strong> → anota t₂</span>
+                    </div>
+                    <div class="guide-step">
+                        <span class="step-num">03</span>
+                        <span>Ingresa los valores en la tabla → <strong>Δt, Ganancia y Desfase se calculan solos</strong></span>
+                    </div>
+                    <div class="guide-step">
+                        <span class="step-num">04</span>
+                        <span>Desfase negativo = <strong>atraso de fase</strong> (la salida llega después que la entrada)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="table1">
+                <thead>
+                    <tr>
+                        <th>Amp In</th>
+                        <th class="col-accent">ω (rad/s)</th>
+                        <th>Amp Out</th>
+                        <th>t₁ entrada (s)</th>
+                        <th>t₂ salida (s)</th>
+                        <th class="col-warn">Δt (s)</th>
+                        <th class="col-accent3">Ganancia</th>
+                        <th class="col-accent3">Ganancia (dB)</th>
+                        <th class="col-accent2">Desfase (°)</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody1"></tbody>
+            </table>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="calcAll(1)">🔄 Calcular Todo</button>
+            <button class="btn btn-success" onclick="exportCSV(1)">📥 Exportar CSV</button>
+            <button class="btn btn-danger" onclick="clearTable(1)">🗑️ Limpiar</button>
+        </div>
+
+        <div class="status-bar">
+            <span class="status-dot"></span>
+            <span id="status1">Tabla lista — Amp In fija en 10 · 10 frecuencias del laboratorio</span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  TAB 2 — Totalmente personalizable         -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div id="tab2" class="tab-pane">
+
+        <!-- Config global -->
+        <div class="custom-config">
+            <h3>⚙️ Configuración Global</h3>
+            <div class="config-field">
+                <label>Amplitud de entrada (A_in)</label>
+                <input type="number" id="globalAmpIn" value="10" step="0.1" min="0.01"
+                       oninput="rebuildTab2()" placeholder="10">
+            </div>
+            <div class="config-field" style="min-width:120px;">
+                <label>Nº de filas</label>
+                <input type="number" id="numRows" value="10" step="1" min="1" max="30"
+                       oninput="rebuildTab2()" placeholder="10">
+            </div>
+            <button class="btn btn-purple" onclick="applyConfig()" style="margin-bottom:0">
+                ✓ Aplicar configuración
+            </button>
+        </div>
+
+        <!-- Frecuencias editables -->
+        <div class="freq-inputs-section">
+            <h4>Frecuencias angulares ω (rad/s) — editables</h4>
+            <div class="freq-grid" id="freqGrid"></div>
+        </div>
+
+        <div class="table-wrap">
+            <table id="table2">
+                <thead>
+                    <tr>
+                        <th>Amp In</th>
+                        <th class="col-accent2">ω (rad/s)</th>
+                        <th>Amp Out</th>
+                        <th>t₁ entrada (s)</th>
+                        <th>t₂ salida (s)</th>
+                        <th class="col-warn">Δt (s)</th>
+                        <th class="col-accent3">Ganancia</th>
+                        <th class="col-accent3">Ganancia (dB)</th>
+                        <th class="col-accent2">Desfase (°)</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody2"></tbody>
+            </table>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-purple" onclick="calcAll(2)">🔄 Calcular Todo</button>
+            <button class="btn btn-success" onclick="exportCSV(2)">📥 Exportar CSV</button>
+            <button class="btn btn-danger" onclick="clearTable(2)">🗑️ Limpiar</button>
+        </div>
+
+        <div class="status-bar">
+            <span class="status-dot" style="background:var(--accent2)"></span>
+            <span id="status2">Configura Amp In y frecuencias, luego ingresa tus mediciones</span>
+        </div>
+    </div>
+
+</div><!-- /wrapper -->
+
+<script>
+/* ─────────────────────────────────────────
+   SHARED HELPERS
+───────────────────────────────────────── */
+const defaultOmegas = [0.001, 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100];
+
+function calcRow(ampIn, omega, ampOutVal, t1Val, t2Val) {
+    const ampOut = parseFloat(ampOutVal);
+    const t1 = parseFloat(t1Val);
+    const t2 = parseFloat(t2Val);
+
+    let deltaT = null, ganancia = null, gananciaDB = null, desfase = null;
+
+    if (!isNaN(t1) && !isNaN(t2))       deltaT    = t2 - t1;
+    if (!isNaN(ampOut) && ampOut > 0)   { ganancia = ampOut / ampIn; gananciaDB = 20 * Math.log10(ganancia); }
+    if (deltaT !== null && !isNaN(omega)) desfase  = -(deltaT * omega * 180) / Math.PI;
+
+    return { deltaT, ganancia, gananciaDB, desfase };
+}
+
+function fmt(val, dec) {
+    if (val === null || isNaN(val)) return null;
+    return val.toFixed(dec);
+}
+
+function renderResult(el, val, dec, cls) {
+    if (val === null || isNaN(val)) {
+        el.textContent = '—';
+        el.className = 'cell-empty';
+    } else {
+        el.textContent = fmt(val, dec);
+        el.className = cls;
+    }
+}
+
+/* ─────────────────────────────────────────
+   TAB 1 — Fixed amp=10
+───────────────────────────────────────── */
+const tab1Data = defaultOmegas.map((o, i) => ({
+    ampIn: 10, omega: o,
+    ampOut: i === 0 ? 20 : '', t1: i === 0 ? 0 : '', t2: i === 0 ? 0 : ''
+}));
+
+function buildTable1() {
+    const tbody = document.getElementById('tbody1');
+    tbody.innerHTML = '';
+    tab1Data.forEach((d, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="cell-fixed">${d.ampIn}</td>
+            <td class="cell-omega">${d.omega}</td>
+            <td><input type="number" step="0.001" id="t1_ao_${i}" value="${d.ampOut}" placeholder="pico" oninput="calcRowUI(1,${i})"></td>
+            <td><input type="number" step="0.001" id="t1_t1_${i}" value="${d.t1}" placeholder="t₁" oninput="calcRowUI(1,${i})"></td>
+            <td><input type="number" step="0.001" id="t1_t2_${i}" value="${d.t2}" placeholder="t₂" oninput="calcRowUI(1,${i})"></td>
+            <td id="t1_dt_${i}" class="cell-empty">—</td>
+            <td id="t1_g_${i}" class="cell-empty">—</td>
+            <td id="t1_gdb_${i}" class="cell-empty">—</td>
+            <td id="t1_ph_${i}" class="cell-empty">—</td>`;
+        tbody.appendChild(tr);
+    });
+    tab1Data.forEach((_, i) => calcRowUI(1, i));
+}
+
+function calcRowUI(tab, i) {
+    const prefix = `t${tab}_`;
+    const data = tab === 1 ? tab1Data : tab2Data;
+    const { ampIn, omega } = data[i];
+
+    const aoEl = document.getElementById(`${prefix}ao_${i}`);
+    const t1El = document.getElementById(`${prefix}t1_${i}`);
+    const t2El = document.getElementById(`${prefix}t2_${i}`);
+
+    const { deltaT, ganancia, gananciaDB, desfase } =
+        calcRow(ampIn, omega, aoEl?.value, t1El?.value, t2El?.value);
+
+    renderResult(document.getElementById(`${prefix}dt_${i}`),  deltaT,    4, 'cell-delta');
+    renderResult(document.getElementById(`${prefix}g_${i}`),   ganancia,  4, 'cell-result');
+    renderResult(document.getElementById(`${prefix}gdb_${i}`), gananciaDB,2, 'cell-result');
+    renderResult(document.getElementById(`${prefix}ph_${i}`),  desfase,   2, 'cell-phase');
+}
+
+function calcAll(tab) {
+    const data = tab === 1 ? tab1Data : tab2Data;
+    data.forEach((_, i) => calcRowUI(tab, i));
+    document.getElementById(`status${tab}`).textContent = `✓ Cálculo completado — ${data.length} filas procesadas`;
+}
+
+function clearTable(tab) {
+    if (!confirm('¿Borrar todos los datos ingresados?')) return;
+    const data = tab === 1 ? tab1Data : tab2Data;
+    data.forEach((_, i) => {
+        const prefix = `t${tab}_`;
+        const aoEl = document.getElementById(`${prefix}ao_${i}`);
+        const t1El = document.getElementById(`${prefix}t1_${i}`);
+        const t2El = document.getElementById(`${prefix}t2_${i}`);
+        if (aoEl) aoEl.value = '';
+        if (t1El) t1El.value = '';
+        if (t2El) t2El.value = '';
+        calcRowUI(tab, i);
+    });
+}
+
+function exportCSV(tab) {
+    const data = tab === 1 ? tab1Data : tab2Data;
+    const prefix = `t${tab}_`;
+    let csv = 'Amp_In,omega_rad_s,Amp_Out,t1_s,t2_s,DeltaT_s,Ganancia,Ganancia_dB,Desfase_grados\n';
+    data.forEach(({ ampIn, omega }, i) => {
+        const ao  = document.getElementById(`${prefix}ao_${i}`)?.value || '';
+        const t1  = document.getElementById(`${prefix}t1_${i}`)?.value || '';
+        const t2  = document.getElementById(`${prefix}t2_${i}`)?.value || '';
+        const dt  = document.getElementById(`${prefix}dt_${i}`)?.textContent.replace('—','') || '';
+        const g   = document.getElementById(`${prefix}g_${i}`)?.textContent.replace('—','') || '';
+        const gdb = document.getElementById(`${prefix}gdb_${i}`)?.textContent.replace('—','') || '';
+        const ph  = document.getElementById(`${prefix}ph_${i}`)?.textContent.replace('—','') || '';
+        csv += `${ampIn},${omega},${ao},${t1},${t2},${dt},${g},${gdb},${ph}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `bode_lab05_tab${tab}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+}
+
+/* ─────────────────────────────────────────
+   TAB 2 — Personalizable
+───────────────────────────────────────── */
+let tab2Data = [];
+let currentOmegas = [...defaultOmegas];
+
+function buildFreqGrid(n) {
+    const grid = document.getElementById('freqGrid');
+    grid.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+        const div = document.createElement('div');
+        div.className = 'freq-item';
+        div.innerHTML = `
+            <label>ω #${i+1}</label>
+            <input type="number" step="any" id="fq_${i}"
+                   value="${currentOmegas[i] !== undefined ? currentOmegas[i] : ''}"
+                   placeholder="rad/s" min="0.0001">`;
+        grid.appendChild(div);
+    }
+}
+
+function applyConfig() {
+    const ampIn   = parseFloat(document.getElementById('globalAmpIn').value) || 10;
+    const numRows = parseInt(document.getElementById('numRows').value) || 10;
+
+    // Read omegas from grid
+    currentOmegas = [];
+    for (let i = 0; i < numRows; i++) {
+        const el = document.getElementById(`fq_${i}`);
+        currentOmegas.push(el && el.value !== '' ? parseFloat(el.value) : (defaultOmegas[i] || (i + 1)));
+    }
+
+    tab2Data = currentOmegas.map(o => ({ ampIn, omega: o, ampOut: '', t1: '', t2: '' }));
+    buildTable2();
+    buildFreqGrid(numRows); // sync display
+    document.getElementById('status2').textContent =
+        `✓ Tabla generada — Amp In = ${ampIn} · ${numRows} frecuencias`;
+}
+
+function rebuildTab2() {
+    const n = parseInt(document.getElementById('numRows').value) || 10;
+    buildFreqGrid(n);
+}
+
+function buildTable2() {
+    const tbody = document.getElementById('tbody2');
+    tbody.innerHTML = '';
+    tab2Data.forEach((d, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="cell-fixed">${d.ampIn}</td>
+            <td class="cell-omega" style="color:var(--accent2)">${d.omega}</td>
+            <td><input type="number" step="0.001" id="t2_ao_${i}" value="" placeholder="pico" oninput="calcRowUI(2,${i})"></td>
+            <td><input type="number" step="0.001" id="t2_t1_${i}" value="" placeholder="t₁" oninput="calcRowUI(2,${i})"></td>
+            <td><input type="number" step="0.001" id="t2_t2_${i}" value="" placeholder="t₂" oninput="calcRowUI(2,${i})"></td>
+            <td id="t2_dt_${i}" class="cell-empty">—</td>
+            <td id="t2_g_${i}" class="cell-empty">—</td>
+            <td id="t2_gdb_${i}" class="cell-empty">—</td>
+            <td id="t2_ph_${i}" class="cell-empty">—</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+/* ─────────────────────────────────────────
+   TAB SWITCHING
+───────────────────────────────────────── */
+function switchTab(id, btn) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+}
+
+/* ─────────────────────────────────────────
+   INIT
+───────────────────────────────────────── */
+window.onload = () => {
+    buildTable1();
+    buildFreqGrid(10);
+    applyConfig();   // build tab2 with defaults
+};
+</script>
+</body>
+</html>
